@@ -1,0 +1,343 @@
+\section{Details and Proofs of Autoregressive Reasoning Tree}\label{app:tree}
+\begin{defn}[Full Version of $2$-States Conditioned Autoregressive Reasoning Tree ($2$S-ART)]
+\label{app_def:ccart}
+Let $[K]:=\{1,\dots,K\}$ be the dictionary and let $\mathrm{EOS}:=K{+}1$.
+Fix a depth $L\in\mathbb{N}$. A $2$S-ART is specified by maps
+\[
+\{\Phi_l\}_{l=1}^L,\qquad \{\mathcal{I}_l\}_{l=1}^{L+1},
+\]
+and induces a function class $\mathcal{F}_{\text{$2$S-ART}}$ of autoregressive tasks
+\(f:[K]^d\to [K{+}1]^{\le L+1}\).
+Given an input \(\mathbf{x}=(x_1,\ldots,x_d)\sim\mathrm{Unif}([K]^d)\),
+define the output chain-of-thought (CoT) by the following iterative rule.
+
+\textbf{State and selectors.}
+For step \(l=1,2,\dots\), let
+\[
+\mathbf{CoT}_{l-1}:=(x_1,\dots,x_d,\mathrm{EOS},z_1,\dots,z_{l-1})\in[K{+}1]^{d+l},
+\quad z_0:=\mathrm{EOS}.
+\]
+The legal index selector \(\mathcal{I}_l:[K{+}1]^{d+l-1}\to 2^{[d+l]}\) returns
+a set \(\mathcal{I}_l(\mathbf{CoT}_{l-1})\subseteq[d+l]\) with
+\(|\mathcal{I}_l(\mathbf{CoT}_{l-1})|=\Theta(d)\) for all \(l\le L\),
+and the terminal selector satisfies \(\mathcal{I}_{L+1}(\cdot)=\{\,d{+}1\,\}\).
+At step \(l\), choose an index \(i_l\in \mathcal{I}_l(\mathbf{CoT}_{l-1})\) and let
+\(v_l:=\big(\mathbf{CoT}_{l-1}\big)_{i_l}\in[K{+}1]\).
+
+\textbf{Two-state update.}
+Each update is computed from the previous reasoning state and the chosen clue:
+\[
+\Phi_l:[K{+}1]\times [K{+}1]\to [K{+}1],\qquad
+z_l:=\Phi_l\!\big(z_{l-1},\,v_l\big), \quad l=1,2,\dots
+\]
+with the EOS-absorbing property
+\[
+\Phi_l(z,\mathrm{EOS})=\mathrm{EOS}\quad\text{for all }z\in[K{+}1],\ \ l=1,\dots,L.
+\]
+Hence, once \(v_l=\mathrm{EOS}\), all subsequent states remain \(\mathrm{EOS}\), denoting the end of the output.
+
+\textbf{Output.}
+Let \(\ell:=\min\{\,l\le L:\ z_l=\mathrm{EOS}\,\}\) (with the convention \(\ell=L\) if no such \(l\) exists).
+The task \(f\) outputs the EOS-terminated CoT
+\[
+f(\mathbf{x})=(z_1,\ldots,z_\ell,\mathrm{EOS}).
+\]
+Because \(|\mathcal{I}_l(\mathbf{CoT}_{l-1})|=\Theta(d)\) for \(l\le L\),
+each step selects from \(\Theta(d)\) possible clues, giving a tree with branching \(\Theta(d)\).
+
+\textbf{Subtask family.}
+For a target task \(f_{S_\star}\in\mathcal{F}_{\text{$2$S-ART}}\) with realized index path
+\(S_\star=(i_1,\ldots,i_{k^\star},\,d{+}1)\),
+define prefix paths \(S_\star^{m}:=(i_1,\ldots,i_m,\,d{+}1)\) for \(m=1,\dots,k^\star\).
+The associated subtask family is
+\[
+\mathcal{F}_{S_\star}:=\{\,f_{S_\star^{1}},\ldots,f_{S_\star^{k^\star}}\,\}\subset\mathcal{F}_{\text{$2$S-ART}},
+\]
+where each \(f_{S_\star^{m}}\) is induced by the same \(\{\Phi_l\},\{\mathcal{I}_l\}\) but
+terminates immediately after choosing the \(m\)-th index (the next choice is forced to \(d{+}1\)).
+\end{defn}
+
+\subsection{Proof of Representation Theorem}\label{app:represent_2art}
+
+
+
+\begin{proof}
+Proof of Corollary \ref{cor:2sart_decay}. At each depth $t=1,\ldots,l$, the probability of selecting the unique legal child consistent with $S_{\star}^t$ is $\Theta(d^{-1})$ by the 2S-ART definition (near-uniform over $|\mathcal{I}_t|=\Theta(d)$ legal indices). After producing $z_l$, the next step must legally select EOS to terminate, which occurs with probability $\Theta(d^{-1})$. By the chain rule of conditional probabilities along the unique legal path, the total probability is the product of $(l+1)$ factors $\Theta(d^{-1})$, i.e., $\Theta(d^{-(l+1)})$. 
+\end{proof}
+
+
+
+\begin{proof}
+Proof of Theorem \ref{thm:tf-realizes-part}. Under the above assumption on $\operatorname{FFN}_l$, it remains to realize the PART index-sampling policy via attention. It suffices to choose parameters satisfying
+
+\begin{equation}
+\mathbf{K}^{\top}\mathbf{Q} \,=\, \begin{pmatrix}
+\boldsymbol{0}_{d_{\mathrm{X}}\times d_{\mathrm{X}}} & \boldsymbol{0}_{d_{\mathrm{X}}\times (d_{\mathrm{E}}-d_{\mathrm{X}})} \\
+\boldsymbol{0}_{(d_{\mathrm{E}}-d_{\mathrm{X}})\times d_{\mathrm{X}}} & \mathbf{W}
+\end{pmatrix},\qquad
+\mathbf{V} \,=\, \begin{pmatrix}\boldsymbol{0} &  \mathbf{I}_{d_{\mathrm{E}}-d_{\mathrm{X}}} \end{pmatrix},
+\end{equation}
+
+so that $\mathbf{V}\,\mathbf{E}[x_m] = p_{m}$ (position only) for any token $x_m$, and attention logits depend only on positional encodings: $\mathbf{E}[u]^{\top}\mathbf{K}^{\top}\mathbf{Q}\,\mathbf{E}[z_{l-1}] = \mathbf{p}_{k}^{\top}\mathbf{W}\,\mathbf{p}_{d+1+l}$, $\mathbf{p}_{d+1+l}:=\mathbf{p}_{i_{l}}$ if $u$ is at position $k$. Moreover, for each $l$ choose constants $c_l>0$ and impose a legality mask that sets logits of all $k\notin\mathcal{I}_l(z_{<l})$ to $-\infty$, while ensuring
+
+\begin{equation}\label{eq:base_pretrain}
+    \mathbf{p}_{k}^{\top}\mathbf{W}\,\mathbf{p}_{d+1+l} \,=\, c_l \quad \text{for all } k\in\mathcal{I}_l(z_{<l}).
+\end{equation}
+Because $\mathbf{p}_i\perp\mathbf{U}$ and the block structure of $\mathbf{K}^{\top}\mathbf{Q}$ removes content--content and content--position interactions, the attention score from any memory token at position $k$ to the query $\mathbf{E}[z_{l-1}]$ depends only on positions: $s(k,l)=\mathbf{p}_{k}^{\top}\mathbf{W}\,\mathbf{p}_{d+1+l}$. By construction and the legality mask, $s(k,l)=c_l$ for $k\in\mathcal{I}_l(z_{<l})$ and $s(k,l)=-\infty$ otherwise (causal masking already suppresses all positions beyond $d{+}l$). Hence the softmax distribution over legal keys is exactly uniform: $\Pr(i_l\mid z_{<l})=|\mathcal{I}_l(z_{<l})|^{-1}$. By assumption on the FFN layers, for each depth $l$ there exists $\operatorname{FFN}_l$ such that $\operatorname{FFN}_l\big(\boldsymbol{\mu}^{v_l(i_l)},\mathbf{E}[z_{l-1}]_{:d_{\mathrm{X}}}\big)$ implements $\Phi_l(z_{l-1},v_l(i_l))$ on embeddings, yielding $\mathbf{E}[z_l]=[\boldsymbol{\mu}^{z_l},\mathbf{p}_{d+1+l}]^{\top}$. At $l{=}L$, set the legality mask to permit only $k=d{+}1$ (EOS), which forces termination as in Definition~\ref{def:ccart}. The construction exactly replicates PART.
+\end{proof}
+
+
+
+
+\input{appendix_proof_finetune}
+\subsection{Proof of Test-time Scaling}\label{app:test_scaling_2art}
+
+
+\begin{prop}[Formal Version of the First Item in Thm.~\ref{thm:testtime_oracle_complexity}]
+\label{prop:terminal_signal_collapse_formal}
+Assume $\operatorname{TF}_{\mathrm{base}}$ copies PART probability behavior with a unique correct child per depth. At depth $\ell$, consider FXRS (Alg.~\ref{alg:fxrs}) to force a chosen visible $x$-token and BAI (Alg.~\ref{alg:bai}) that, for each $j\in\mathcal{I}_\ell$, repeats FXRS+oracle $m$ times and selects the empirical best arm.
+
+Then any $\delta$-correct identification of the ground-truth path using only the terminal oracle $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$ under token-only observability requires
+\[
+    T_{\text{data}}\ \ge\ \tilde{\Omega}\!\big(d^{\,2k^\star+1}\,(1-\bar{\rho}_{\text{spur}})^{-2}\big),
+\]
+\[
+    T_{\text{comp}}\ \ge\ \tilde{\Omega}\!\big(d^{\,2k^\star+1}\,(1-\bar{\rho}_{\text{spur}})^{-2}\big),
+\]
+where $\bar{\rho}_{\text{spur}}:=\sup_\ell \rho_{\text{spur}}^{\text{sup},>\ell}$. Here $\rho_{\text{spur}}^{\text{sup},>\ell}\in[0,1)$ denotes the \emph{terminal-oracle, suffix-level spurious-acceptance} parameter at depth $\ell$;
+formally, with $\mathcal{H}_{\ell-1}$ to denote the event that the history up to depth $\ell{-}1$ is correct, $ C_\ell(j):= \{\text{at depth } \ell, \text{ the visible token is forced to } x_{i_\ell}=x_j\}$ for the FXRS forcing event, define the \emph{true-suffix} event
+\[
+E_{\text{true}} := \bigcap_{t=\ell+1}^{k^\star+1} \{J_t = j_t^{\star}\},
+\]
+where $j_t^{\star}$ is the unique correct child at depth $t$ given the correct history (with $j_{k^\star+1}^{\star}=d{+}1$). Let $E_{\text{spur}}$ be the complement of $E_{\text{true}}$ while still yielding acceptance by $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$ on the final pre-$\mathrm{EOS}$ token. We then defines
+\[
+\rho_{\text{spur}}^{\text{sup},>\ell}
+:= \sup_{j\in\mathcal{I}_\ell}\ \, \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}\big( E_{\text{spur}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j)\big)\Big],
+\]
+which upper-bounds, in expectation over $\mathbf{x}$, the probability that a \emph{wrong suffix} (after depth $\ell$) is nonetheless accepted by $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$ when the depth-$\ell$ visible token is forced to $x_{i_\ell}{=}x_j$. 
+\end{prop}
+
+
+\begin{algorithm}[H]
+    \caption{Forced X-token Rejection Sampling (FXRS) under token-only observability}
+    \label{alg:fxrs}
+    \begin{algorithmic}[1]
+    \STATE Inputs: depth $\ell$, committed history $\mathbf{CoT}_{\ell-1}$, legal set $\mathcal{I}_\ell$, candidate $j\in\mathcal{I}_\ell$, model $\operatorname{TF}_{\mathrm{base}}$, oracle $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$, max trials $T_{\max}=\Theta(d\log(\tfrac{d}{\delta}))$.
+    \FOR{$t=1$ to $T_{\max}$}
+      \STATE From context $\mathbf{CoT}_{\ell-1}$, sample one step with $\operatorname{TF}_{\mathrm{base}}$ to emit $\hat{\boldsymbol{\mu}}^{x_{i_\ell}}$.
+      \IF{$\hat{\boldsymbol{\mu}}^{x_{i_\ell}}=\boldsymbol{\mu}^{x_j}$}
+        \STATE Roll out the remaining suffix using $\operatorname{TF}_{\mathrm{base}}$ until termination (EOS occurs at some depth by the copied PART behavior).
+        \STATE Return the full rollout sequence and \textbf{stop}.
+      \ENDIF
+    \ENDFOR
+    \STATE If no match after $T_{\max}$, return \textbf{fail} (increase $T_{\max}$ if needed).
+    \end{algorithmic}
+    \end{algorithm}
+    
+\begin{algorithm}[H]
+  \caption{BAI across depths with FXRS and $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$}
+  \label{alg:bai}
+  \begin{algorithmic}[1]
+  \STATE Inputs: legal sets $\{\mathcal{I}_\ell\}_{\ell=1}^{k^\star}$, model $\operatorname{TF}_{\mathrm{base}}$, oracle $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$, confidence $\delta$.
+  \STATE Initialize committed partial CoT $\mathcal{H} \leftarrow (\,)$. 
+  \FOR{$\ell=1$ to $k^\star+1$}
+    \STATE Set per-arm repetitions $m\leftarrow\Theta\big(d^{2(k^\star+1-\ell)}\log(d/\delta)\big)$.
+    \FOR{each $j\in\mathcal{I}_\ell$}
+      \STATE Initialize counter $c_j\leftarrow 0$.
+      \FOR{$r=1$ to $m$}
+        \STATE Run FXRS (Alg.~\ref{alg:fxrs}) with candidate $j$ to obtain a full rollout (or retry until success). If FXRS fails, repeat until success.
+        \STATE Query $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$ on the final pre-EOS token of the rollout; record one Bernoulli outcome $Y_{j,r}\in\{0,1\}$.
+        \STATE Update $c_j\leftarrow c_j+Y_{j,r}$.
+      \ENDFOR
+      \STATE Set empirical acceptance $\hat{p}_j\leftarrow c_j/m$.
+    \ENDFOR
+    \STATE Let $\hat{j}_\ell\leftarrow\arg\max_{j\in\mathcal{I}_\ell}\hat{p}_j$.
+    \STATE Commit depth-$\ell$: resample until $\hat{\boldsymbol{\mu}}^{x_{i_\ell}}=\boldsymbol{\mu}^{x_{\hat{j}_\ell}}$, then compute $\hat{\boldsymbol{\mu}}^{z_\ell}=\operatorname{FFN}_{\ell}(\hat{\boldsymbol{\mu}}^{x_{i_\ell}},\mathbf{E}[z_{\ell-1}]_{:d_{\mathrm{X}}})$; update $\mathcal{H} \leftarrow (\mathcal{H}, \hat{\boldsymbol{\mu}}^{x_{\hat{j}_\ell}}, \hat{\boldsymbol{\mu}}^{z_\ell})$.
+  \ENDFOR
+  \STATE Return the committed path encoded by $\mathcal{H}$.
+  \end{algorithmic}
+\end{algorithm}
+
+
+\begin{proof} Proof of Prop.~\ref{prop:terminal_signal_collapse_formal}.
+
+\textbf{Step 0 (probability spaces and notation).} For any event $A$, we write
+\[
+\Pr[A] := \mathbb{E}_{\mathbf{x}\sim\operatorname{Unif}([K]^d)}\big[\Pr_{\operatorname{TF}_{\mathrm{base}}}(A\mid \mathbf{x})\big].
+\]
+That is, all probabilities $\Pr_{\operatorname{TF}_{\mathrm{base}}}(\cdot\mid \mathbf{x})$ are w.r.t. the internal sampling of $\operatorname{TF}_{\mathrm{base}}$, conditional on the fixed input $\mathbf{x}$. Unconditional probabilities/expectations $\Pr[\cdot]$ and $\mathbb{E}_{\mathbf{x}}[\cdot]$ are taken over $\mathbf{x}\sim\operatorname{Unif}([K]^d)$. We use $\mathcal{H}_{\ell-1}$ to denote the event that the history up to depth $\ell{-}1$ is correct, and we write
+\[
+C_\ell(j):= \{\text{at depth } \ell, \text{ the visible token is forced to } x_{i_\ell}=x_j\}\
+\]
+for the FXRS forcing event.
+
+\textbf{Step 1 (conditioning and notation).} Fix $\mathbf{x}$ and condition on $\mathcal{H}_{\ell-1}$. Let $j_\star$ be the unique correct child at depth $\ell$. For $t\in\{\ell{+}1,\ldots,k^\star{+}1\}$, let $J_t$ denote the random child index selected by $\operatorname{TF}_{\mathrm{base}}$ at depth $t$ given the preceding context; conditionally on $\mathcal{H}_{\ell-1}$ and on $C_\ell(j)$, we have $J_t\sim\operatorname{Unif}(\mathcal{I}_t)$ with $|\mathcal{I}_t|=\Theta(d)$, independent across $t$; at $t{=}k^\star{+}1$, the correct choice is $d{+}1$ (EOS).
+
+\textbf{Step 2 (events and acceptance).} Define the \emph{true-suffix} event
+\[
+E_{\text{true}} := \bigcap_{t=\ell+1}^{k^\star+1} \{J_t = j_t^{\star}\},
+\]
+where $j_t^{\star}$ is the unique correct child at depth $t$ given the correct history (with $j_{k^\star+1}^{\star}=d{+}1$). Let $E_{\text{spur}}$ be the complement of $E_{\text{true}}$ while still yielding acceptance by $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$ on the final pre-$\mathrm{EOS}$ token. Then, for fixed $j$ at depth $\ell$,
+\[
+P^{\text{term}}_{\ell}(j)
+:= \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{true}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j)) + \Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{spur}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j))\Big].
+\]
+
+\textbf{Step 3 (true-suffix probability including EOS).} Under the copied PART uniform branching and uniqueness, for $j{=}j_\star$ we must select the unique correct child at each of the remaining depths, including the terminating EOS choice. Hence, for every $\mathbf{x}$,
+\[
+\Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{true}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j_\star))
+:= \prod_{t=\ell+1}^{k^\star+1} \frac{1}{|\mathcal{I}_t|}
+:= \Theta\!\big(d^{-(k^\star+1-\ell)}\big).
+\]
+Taking $\mathbb{E}_{\mathbf{x}}[\cdot]$ preserves the same order.
+
+\textbf{Step 4 (uniform spurious bound).} By definition,
+\[
+\mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{spur}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j))\Big] \le \rho_{\text{spur}}^{\text{sup},>\ell} < 1
+\]
+for all $j\in\mathcal{I}_\ell$.
+
+\textbf{Step 5 (gap lower bound).} Therefore,
+\[
+\begin{aligned}
+P^{\text{term}}_{\ell}(j_\star) - P^{\text{term}}_{\ell}(j)
+&= \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{true}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j_\star))\Big] \\
+&\quad + \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{spur}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j_\star)) - \Pr_{\operatorname{TF}_{\mathrm{base}}}(E_{\text{spur}}\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j))\Big] \\
+&\ge c\, d^{-(k^\star+1-\ell)} - \rho_{\text{spur}}^{\text{sup},>\ell},
+\end{aligned}
+\]
+for some absolute constant $c>0$. Rearranging constants yields the stated $\Theta(\cdot)\cdot(1-\rho_{\text{spur}}^{\text{sup},>\ell})$ form.
+
+\textbf{Step 6 (oracle query complexity per depth).} Let the one-vs-best acceptance-gap at depth $\ell$ be $\Delta:=P^{\text{term}}_{\ell}(j_\star) - \max_{j\ne j_\star}P^{\text{term}}_{\ell}(j)=\Theta\!\big(d^{-(k^\star+1-\ell)}\big)\big(1-\rho_{\text{spur}}^{\text{sup},>\ell}\big)$. Viewing each candidate $j\in\mathcal{I}_\ell$ as a Bernoulli arm with mean $P^{\text{term}}_{\ell}(j)$, any $\delta$-correct identification among $|\mathcal{I}_\ell|=\Theta(d)$ arms requires (in expectation)
+\[
+    \Omega\!\big(\Delta^{-2}\,\log(d/\delta)\big)
+\]
+oracle observations by Lemma~\ref{lem:two_arm_lb} and the confidence allocation via union bound (sufficiency for uniform sampling also follows from Lemma~\ref{lem:hoeffding_bernoulli}). Substituting the explicit $\Delta$ gives $\Omega\!\big(d^{2(k^\star+1-\ell)}\log(d/\delta)\big)$.
+
+\textbf{Step 7 (overall $T_{\text{data}}$).} Summing over depths $\ell=1,\ldots,k^\star+1$ gives $ T_{\text{data}}\ \ge\ \tilde{\Omega}\!\big(d^{\,2k^\star+1}\,(1-\bar{\rho}_{\text{spur}})^{-2}\big)$.
+
+\textbf{Step 8 (overall $T_{\text{comp}}$).} In the best case (minimal token emissions) for FXRS, once the forced visible token matches (success on first try), one can immediately append $\mathrm{EOS}$. This uses a constant number of model emissions (exactly $2$). Therefore the model-sampling cost is at minimal a constant multiple of the oracle-query cost at that depth (for parity task, the chance is $1/2$, therefore the number to reach is $\Theta(\log(1/\delta))$ for allowable probability $1-o(1/\delta)$), and aggregating over depths yields a $T_{\text{comp}}$ lower bound matching the order of $T_{\text{data}}$ (up to polylog and spurious factors). Also, the best case for the resampling at Line 15 of Alg.~\ref{alg:bai} is $k^{\star}+1$ token emissions, which is smaller than $ \tilde{\Omega}\!\big(d^{\,2k^\star+1}\,(1-\bar{\rho}_{\text{spur}})^{-2}\big)$, yielding the final $T_{\text{comp}}\geq\big(d^{\,2k^\star+1}\,(1-\bar{\rho}_{\text{spur}})^{-2}\big) $.
+\end{proof}
+
+
+
+\begin{thm}[Formal Version of the Second Item in Thm.~\ref{thm:testtime_oracle_complexity} (complexities in $T_{\text{data}}$ and $T_{\text{comp}}$)]\label{thm:ltar_full}
+Assume $\operatorname{TF}_{\mathrm{base}}$ copies PART probability behavior with a unique correct child per depth. Consider the layer-wise procedure in Alg.~\ref{alg:ltar} that, at each depth $\ell$, uses FXRS (Alg.~\ref{alg:fxrs}) to force a candidate visible $x$-token for every $j\in\mathcal{I}_\ell$, queries the family oracle $\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}$ under external truncation, and runs BAI (Alg.~\ref{alg:bai}) to pick the best arm; then commits the chosen $(x_{i_\ell},z_\ell)$ and proceeds to the next depth.
+
+Then there exists a choice of per-depth repetitions $m_\ell=\Theta\!\big(d^{2}(1-\rho_{\text{spur}}^{\text{sup},\ell})^{-2}\log(d/\delta)\big)$ such that identifying $S_\star$ with probability at least $1-\delta$ is achievable with
+\[
+T_{\text{data}}\ \le\ \tilde{O}\!\big( (k^\star +1) d^{2}(1-\rho^{\max}_{\text{spur}})^{-2}\big),\qquad
+T_{\text{comp}}\ \le\ \tilde{O}\!\big((k^\star +1) d^{3}(1-\rho^{\max}_{\text{spur}})^{-2}\big),
+\]
+where $\rho^{\max}_{\text{spur}}:=\max_{\ell\in[k^\star + 1]} \rho_{\text{spur}}^{\text{sup},\ell}$. Here $\rho_{\text{spur}}^{\text{sup},\ell}\in[0,1)$ denotes the \emph{family-oracle, per-depth spurious-acceptance} parameter under external truncation at depth $\ell$; formally,
+\[
+\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}
+:= \sup_{\substack{j\in\mathcal{I}_\ell\\ j\ne j_\star}} \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}\big(\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}(\text{accept at depth }\ell) = 1\mid \mathbf{x}, \mathcal{H}_{\ell-1}, C_\ell(j)\big)\Big].
+\]
+Detailed derivations are given in the proof.
+\end{thm}
+
+
+\begin{algorithm}
+    \caption{Layer-wise Truncated Accept-Reject (LTAR) with $\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}$ (BAI with inline forcing and truncation)}
+    \label{alg:ltar}
+    \begin{algorithmic}[1]
+    \STATE Inputs: legal sets $\{\mathcal{I}_\ell\}_{\ell=1}^{k^\star}$, confidence level $\delta$, per-depth budgets $m_\ell = \Theta\!\big(d^{2}(1-\rho_{\text{spur}}^{\text{sup},\ell})^{-2}\log(\tfrac{d}{\delta})\big)$, max trials $T_{\max}=\Theta(d\log(\tfrac{d}{\delta}))$.
+    \STATE Initialize committed partial CoT $\mathcal{H} \leftarrow (\,)$.
+    \FOR{$\ell = 1$ to $k^\star+1$}
+      \STATE For each $j\in\mathcal{I}_\ell$, estimate acceptance by $m_\ell$ repetitions with inline forcing:
+      \STATE \quad Initialize $c_j\leftarrow 0$.
+      \FOR{$r=1$ to $m_\ell$}
+        \FOR{$t=1$ to $T_{\max}$}
+          \STATE From context $\mathcal{H}$, sample one step with $\operatorname{TF}_{\mathrm{base}}$ to emit $\hat{\boldsymbol{\mu}}^{x_{i_\ell}}$.
+          \IF{$\hat{\boldsymbol{\mu}}^{x_{i_\ell}}=\boldsymbol{\mu}^{x_j}$}
+            \STATE Compute $\hat{\boldsymbol{\mu}}^{z_\ell} \leftarrow \operatorname{FFN}_{\ell}\!\big(\hat{\boldsymbol{\mu}}^{x_{i_\ell}},\ \mathbf{E}[z_{\ell-1}]_{:d_{\mathrm{X}}}\big)$.
+            \STATE Externally append $\mathrm{EOS}$ if $l<k^{\star}+1$; query $\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}$ at depth $\ell$; record Bernoulli $Y_{j,r}\in\{0,1\}$.
+            \STATE Update $c_j\leftarrow c_j+Y_{j,r}$ and \textbf{break} the retry loop.
+          \ENDIF
+        \ENDFOR
+        \STATE If no match within $T_{\max}$, optionally increase $T_{\max}$ and repeat this repetition.
+      \ENDFOR
+      \STATE Set empirical acceptance $\hat p_j\leftarrow c_j/m_\ell$ for all $j\in\mathcal{I}_\ell$ and pick $\hat{j}_\ell=\arg\max_j \hat p_j$.
+      \STATE Commit depth-$\ell$: resample until $\hat{\boldsymbol{\mu}}^{x_{i_\ell}}=\boldsymbol{\mu}^{x_{\hat{j}_\ell}}$, then compute $\hat{\boldsymbol{\mu}}^{z_\ell}=\operatorname{FFN}_{\ell}(\hat{\boldsymbol{\mu}}^{x_{i_\ell}},\mathbf{E}[z_{\ell-1}]_{:d_{\mathrm{X}}})$; update $\mathcal{H} \leftarrow (\mathcal{H}, \hat{\boldsymbol{\mu}}^{x_{\hat{j}_\ell}}, \hat{\boldsymbol{\mu}}^{z_\ell})$.
+    \ENDFOR
+    \STATE Return the committed path encoded by $\mathcal{H}$.
+    \end{algorithmic}
+\end{algorithm}
+
+\begin{proof}
+\textbf{Step 0 (notation and conditioning).} We reuse $\mathcal{H}_{\ell-1}$ for the event that the history up to depth $\ell{-}1$ is correct, and $C_\ell(j)$ for the inline-forcing event at depth $\ell$ that sets the visible token to $x_{i_\ell}{=}x_j$. Given $\mathcal{H}_{\ell-1}$ and $C_\ell(j)$, for $t\ge \ell$ let $J_t$ denote the random child index sampled by $\operatorname{TF}_{\mathrm{base}}$ at depth $t$; under PART-like uniform branching, $J_t\sim\operatorname{Unif}(\mathcal{I}_t)$ with $|\mathcal{I}_t|{=}\Theta(d)$, independent across $t$, and the correct EOS index is $d{+}1$ at $t{=}k^\star{+}1$. 
+
+Define the depth-$\ell$ acceptance event under the family oracle with external truncation as
+\[
+A_\ell(j):=\{\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}(\text{FXRS-forced } j \text{ at depth }\ell\text{, truncated at }z_\ell) = 1\}.
+\]
+The (marginal) acceptance probability for candidate $j$ is
+\[
+\alpha_j^{(\ell)} := \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}\big(A_\ell(j)\mid \mathbf{x},\,\mathcal{H}_{\ell-1},\,C_\ell(j)\big)\Big].
+\]
+By definition of the per-depth spurious parameter (family-oracle, external truncation)
+\[
+\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}
+:= \sup_{\substack{j\in\mathcal{I}_\ell\\ j\ne j_\star}} \mathbb{E}_{\mathbf{x}}\Big[\Pr_{\operatorname{TF}_{\mathrm{base}}}\big(A_\ell(j)\mid \mathbf{x},\,\mathcal{H}_{\ell-1},\,C_\ell(j)\big)\Big] < 1,
+\]
+we have $\alpha_j^{(\ell)}\le \rho_{\mathrm{spur}}^{\mathrm{sup},\ell}$ for all $j\ne j_\star$. For the unique correct child $j_\star$, we assume
+\begin{equation}\label{eq:prob_each_depth_correct}
+    \alpha_{j_\star}^{(\ell)}\ \ge\ 1-\eta_\ell,\qquad \eta_\ell\in[0,1),
+\end{equation}
+
+which captures any oracle or model non-idealities.
+
+\textbf{Step 1 (acceptance gap and BAI sample complexity).} Under PART-like uniform branching, a single inline-forcing repetition succeeds in emitting the visible token $x_{i_\ell}{=}x_j$ within expected $\Theta(d)$ retries. Conditioned on success (we then deterministically compute $z_\ell$ via $\operatorname{FFN}_\ell$ and externally append EOS before querying), the depth-$\ell$ acceptance probabilities satisfy
+\[
+\alpha_{j_\star}^{(\ell)}\ =\ \Theta\!\big(d^{-1}\big),\qquad \alpha_{j}^{(\ell)}\ \le\ c\,d^{-1}\,\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}\quad (j\ne j_\star),
+\]
+for some absolute constant $c>0$, since the correct child is selected with probability $\Theta(d^{-1})$ and wrong children are upper-bounded by the spurious-acceptance parameter. Hence the one-vs-best gap obeys
+\[
+\Delta_\ell\ :=\ \alpha_{j_\star}^{(\ell)} - \max_{j\ne j_\star}\alpha_j^{(\ell)}\ =\ \Theta\!\big(d^{-1}\big)\cdot\big(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}\big).
+\]
+Running BAI at depth $\ell$ with
+\[
+ m_\ell\ =\ \Theta\!\big(\Delta_\ell^{-2}\,\log(d/\delta)\big)
+\]
+oracle trials \emph{per arm} identifies $j_\star$ with probability at least $1-\delta$ by Chernoff bounds and a union bound over the $d$ arms.
+
+\textbf{Step 2 (per-depth reward-oracle query complexity).} Each successful inline-forcing repetition issues one query to $\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}$. With $|\mathcal{I}_\ell|{=}\Theta(d)$ arms and $m_\ell$ repetitions per arm,
+\[
+\tilde{O}\!\big(m_\ell\big)\ =\ \tilde{O}\!\big(\Delta_\ell^{-2}\big)
+\ =\ \tilde{O}\!\Big(d^{2}\\,(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell})^{-2}\Big),
+\]
+since $\Delta_\ell^{-2}=\Theta\!\big(d^{2}\,(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell})^{-2}\big)$.
+
+\textbf{Step 3 (aggregated $T_{\text{data}}$).} Summing over depths $\ell{=}1,\ldots,k^\star$ and upper-bounding each per-depth spurious term by $\rho^{\max}_{\mathrm{spur}}:=\max_{\ell\in[k^\star + 1]}\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}$,
+\[
+T_{\text{data}}\ \le\ \tilde{O}\!\Big( \sum_{\ell=1}^{k^\star+1} d^{2}(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell})^{-2}\Big)
+\ \le\ \tilde{O}\!\big( (k^\star +1) d^{2}(1-\rho^{\max}_{\mathrm{spur}})^{-2}\big).
+\]
+
+\textbf{Step 4 (per-depth model-sampling cost).} Under LTAR external truncation, each repetition computes $\hat{\boldsymbol{\mu}}^{z_\ell}$ and appends $\mathrm{EOS}$, costing $O(1)$ emissions per retry; with worst-case $O(d\log(d/\delta))$ retries, the per-repetition cost is $O(d\log(d/\delta))$. Hence, per-depth model-sampling cost is
+\[
+\tilde{O}\!\big( d\cdot m_\ell\big)
+\ =\ \tilde{O}\!\Big( d^{3}\,(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell})^{-2}\Big).
+\]
+
+\textbf{Step 5 (aggregated $T_{\text{comp}}$).} Summing over depths and upper-bounding by $\rho^{\max}_{\mathrm{spur}}$,
+\[ 
+T_{\text{comp}}\ \le\ \tilde{O}\!\Big( \sum_{\ell=1}^{k^\star + 1} d^{3}\,(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell})^{-2} \Big)
+\ \le\ \tilde{O}\!\big((k^\star +1) d^{3}\,(1-\rho^{\max}_{\mathrm{spur}})^{-2} \big).
+\]
+
+\textbf{Additional commit cost across depths.} After identifying $\hat{j}_\ell$ at each depth, LTAR performs a commit by resampling until $\hat{\boldsymbol{\mu}}^{x_{i_\ell}}=\boldsymbol{\mu}^{x_{\hat{j}_\ell}}$ and computing $\hat{\boldsymbol{\mu}}^{z_\ell}$, then (optionally) appending $\mathrm{EOS}$. This contributes an extra $\tilde{O}(d)$ emissions per depth in the worst case (Bernstein-type retry bound), for a total $\tilde{O}((k^\star{+}1)d)$ over all depths. This term is strictly dominated by the $\tilde{O}((k^\star +1) d^3(1-\rho^{\max}_{\mathrm{spur}})^{-2})$ bound derived above, and hence is absorbed into $T_{\text{comp}}$. 
+
+\textbf{Step 6 (success probability across depths).} Allocate confidence across depths (e.g., replace $\delta$ by $\delta/(k^\star +1)$ per depth) or absorb this into polylog factors; combining the steps above yields the stated bounds for $T_{\text{data}}$ and $T_{\text{comp}}$.
+\end{proof}
+
+
+\begin{rmk}[Spurious-acceptance parameters and their roles]\label{rmk:rho_spur_notation}
+We use two families of spurious-acceptance parameters, tied to the oracle being queried and to how the rollout is conditioned:
+\begin{itemize}[nosep]
+  \item $\rho_{\mathrm{spur}}^{\mathrm{sup},>\ell}\in[0,1)$ (terminal-oracle, suffix-level): for queries to $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$, after \emph{forcing} a visible child $j$ at depth $\ell$ via FXRS, it upper-bounds the expected probability (over $\mathbf{x}$ and the internal sampling of $\operatorname{TF}_{\mathrm{base}}$) that a \emph{wrong} suffix on depths $\ell{+}1,\ldots,k^\star{+}1$ is nonetheless accepted by the oracle. We also define a uniform bound $\bar{\rho}_{\mathrm{spur}}:=\sup_{\ell} \rho_{\mathrm{spur}}^{\mathrm{sup},>\ell}$ for aggregating across depths.
+  \item $\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}\in[0,1)$ (family-oracle, per-depth): for queries to $\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}$ under \emph{external truncation} at depth $\ell$ (so the queried token is $z_\ell$), it upper-bounds the expected acceptance probability of any \emph{wrong child} $j\ne j_\star$ at depth $\ell$. We also use $\rho^{\max}_{\mathrm{spur}}:=\max_{\ell\in[k^\star + 1]} \rho_{\mathrm{spur}}^{\mathrm{sup},\ell}$.
+\end{itemize}
+These quantities are \emph{not} interchangeable: $\rho_{\mathrm{spur}}^{\mathrm{sup},>\ell}$ refers to suffix-level acceptance under the terminal oracle $\mathbf{R}_{\mathbf{x}}^{f_{S_\star}}$, while $\rho_{\mathrm{spur}}^{\mathrm{sup},\ell}$ refers to per-depth acceptance under the family oracle $\mathbf{R}_{\mathbf{x}}^{\mathcal{F}_{S_\star}}$ with truncation. Both families depend on task class parameters (e.g., output alphabet size $K$) and encapsulate the severity of reward hacking. Our bounds carry these terms explicitly: lower bounds involve $(1-\bar{\rho}_{\mathrm{spur}})^{-2}$; upper bounds involve $\sum_{\ell} d\,(1-\rho_{\mathrm{spur}}^{\mathrm{sup},\ell})^{-2}$.
+\end{rmk}

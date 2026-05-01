@@ -1,0 +1,44 @@
+# Checkpoints and model weights
+checkpoints/
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+
+# Training outputs
+outputs/
+wandb/
+
+# Caches
+__pycache__/
+*.pyc
+.hf_cache/
+
+# Generated artifacts
+artifacts/
+results/
+eval_results/
+uft_eval_results/
+comparison_results/
+comparison_results_idx30/
+visualizations/
+
+# Logs
+*.log
+
+# Temp files
+temp/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large data files (download separately)
+data/*.parquet
+data/*.jsonl

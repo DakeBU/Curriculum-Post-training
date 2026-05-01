@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$PROJECT_ROOT"
+
+GPU_IDS_STR="${GPU_IDS_STR:-0,1,2,3,4,5,6,7}"
+MIN_FREE_MIB="${MIN_FREE_MIB:-70000}"
+CURRICULUM_SCHEDULE="${CURRICULUM_SCHEDULE:-balanced}"
+MODEL_KEY="${MODEL_KEY:-qwen1.5b}"
+TASK_KEY="${TASK_KEY:-countdown}"
+RUN_NAME="${RUN_NAME:-${MODEL_KEY}_${TASK_KEY}_no_curriculum}"
+WANDB_GROUP_NAME="${WANDB_GROUP_NAME:-${MODEL_KEY}_${TASK_KEY}_curriculum_compare}"
+
+echo "[$(date '+%F %T')] Launching no-curriculum run via e2h_screen.sh"
+echo "GPU_IDS_STR=$GPU_IDS_STR"
+echo "MIN_FREE_MIB=$MIN_FREE_MIB"
+echo "MODEL_KEY=$MODEL_KEY"
+echo "TASK_KEY=$TASK_KEY"
+echo "CURRICULUM_SCHEDULE=$CURRICULUM_SCHEDULE"
+echo "RUN_NAME=$RUN_NAME"
+echo "WANDB_GROUP_NAME=$WANDB_GROUP_NAME"
+
+GPU_IDS_STR="$GPU_IDS_STR" \
+MIN_FREE_MIB="$MIN_FREE_MIB" \
+MODEL_KEY="$MODEL_KEY" \
+TASK_KEY="$TASK_KEY" \
+CURRICULUM_SCHEDULE="$CURRICULUM_SCHEDULE" \
+RUN_NAME="$RUN_NAME" \
+WANDB_GROUP_NAME="$WANDB_GROUP_NAME" \
+bash "$PROJECT_ROOT/e2h_screen.sh"

@@ -1,0 +1,48 @@
+This file is a run note for reproducing E2H (Easy-to-Hard) curriculum finetuning on Countdown using this repo.
+
+Environment
+- Activate your conda/venv environment with `trl`, `vllm`, `peft`, `tensorboard` installed.
+- See `env/build_env.sh` for setup instructions.
+
+W&B
+- For security, do NOT write your API key into scripts or files.
+- Before starting a run:
+  `export WANDB_API_KEY="..."`
+
+Run (cosine schedule, default)
+- Start/attach the screen:
+  `screen -r E2H_countdown`
+- From inside the screen:
+  `cd experiments/depth_increasing_curriculum`
+  `GPU_IDS_STR=4,5,6,7 MIN_FREE_MIB=78000 ./e2h_screen.sh`
+
+Notes
+- vLLM will bind to `0.0.0.0:8000` by default, and training connects via `127.0.0.1:8000`.
+- If you run with 3 training GPUs (e.g. `GPU_IDS_STR=4,5,6,7`), Accelerate `split_batches=true` can fail with `per_device_train_batch_size=16` (not divisible by 3). The runner will auto-disable `split_batches` to avoid this. To keep `split_batches=true`, prefer 4 training GPUs like `GPU_IDS_STR=4,1,5,6,7`.
+
+Schedule options
+- `CURRICULUM_SCHEDULE=cosine` (default)
+- `CURRICULUM_SCHEDULE=gaussian`
+
+GPU gating
+- The runner waits until GPUs in `GPU_IDS_STR` each have `>= MIN_FREE_MIB` free before starting.
+- With `GPU_IDS_STR=4,5,6,7`, vLLM runs on GPU4 and training runs on GPUs 5-7 by default.
+- To also use GPU1 for training: `GPU_IDS_STR=4,1,5,6,7` (vLLM on 4; training on 1,5,6,7).
+- Logs: `experiments/depth_increasing_curriculum/e2h_screen.log`
+
+UFT (Hint-Decreasing Curriculum, cosine)
+- Script: `experiments/depth_increasing_curriculum/uft_screen.sh`
+- Default behavior:
+  - vLLM server on first GPU in `GPU_IDS_STR`
+  - training on remaining GPUs
+  - depth-level sampler set to balanced
+  - UFT hint prefix ratio decreases from `0.9 -> 0.1`
+  - UFT SFT loss coef decreases from `1.0 -> 0.0` (cosine)
+  - optional entropy bonus coefficient: `UFT_ENTROPY_COEFF` (default `0.0`)
+- Run on 8 GPUs:
+  `GPU_IDS_STR=0,1,2,3,4,5,6,7 MIN_FREE_MIB=78000 bash uft_screen.sh`
+- Logs: `experiments/depth_increasing_curriculum/uft_screen.log`
+
+Evaluation TP note
+- Qwen2.5-1.5B uses 12 attention heads, so TP size must divide 12.
+- Both screen scripts now auto-pick a valid eval TP size (e.g., 6 instead of 7) to avoid vLLM init failure.
